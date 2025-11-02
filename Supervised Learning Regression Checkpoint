@@ -1,0 +1,147 @@
+import os
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.linear_model import Ridge
+
+
+df = pd.read_csv("5G_energy_consumption_dataset.csv")
+print(df.head())
+
+import pandas as pd
+from ydata_profiling import ProfileReport
+df = pd.read_csv("5G_energy_consumption_dataset.csv")
+profile = ProfileReport(df, title="5G_energy_consumption_dataset.csv", explorative=True)
+profile.to_notebook_iframe()
+print("✅ Profiling report saved as '5g_energy_profile.html'")
+
+
+df.fillna(df.mean(numeric_only=True), inplace=True)
+df.fillna(df.median(numeric_only=True), inplace=True)
+df.fillna(df.mode().iloc[0], inplace=True)
+
+df.replace(["?", "N/A", "na", "-", "unknown"], pd.NA, inplace=True)
+
+
+print(df.isnull().sum())
+
+
+df.isnull().sum()
+
+duplicate_count = df.duplicated().sum()
+print(f"🔹 Number of duplicate rows: {duplicate_count}")
+
+
+
+
+import pandas as pd
+
+for col in df.select_dtypes(include=['int64', 'float64']).columns:
+    Q1 = df[col].quantile(0.25)   
+    Q3 = df[col].quantile(0.75)   
+    IQR = Q3 - Q1                 
+  
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+  
+    outliers = df[(df[col] < lower_bound) | (df[col] > upper_bound)]
+    
+    print(f"{col}: {len(outliers)} outliers")
+
+
+
+import numpy as np
+
+for col in ['Energy', 'load', 'ESMODE', 'TXpower']:
+    Q1 = df[col].quantile(0.25)
+    Q3 = df[col].quantile(0.75)
+    IQR = Q3 - Q1
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+    
+    # Cap the outliers to the boundaries
+    df[col] = np.where(df[col] < lower_bound, lower_bound,
+                       np.where(df[col] > upper_bound, upper_bound, df[col]))
+
+
+cat_cols = df.select_dtypes(include=['object', 'category']).columns
+print("Categorical columns:", cat_cols.tolist())
+
+
+print(df['Time'].unique()[:5])
+print(df['BS'].unique()[:5])
+
+
+
+from sklearn.preprocessing import LabelEncoder
+
+le = LabelEncoder()
+
+df['Time'] = le.fit_transform(df['Time'].astype(str))
+df['BS'] = le.fit_transform(df['BS'].astype(str))
+
+print("✅ Label Encoding complete!")
+print(df[['Time', 'BS']].head())
+
+
+print(df.dtypes)
+
+
+
+X = df.drop('Energy', axis=1)
+
+y = df['Energy']
+
+
+print("Features shape:", X.shape)
+print("Target shape:", y.shape)
+
+print(X.head())
+print(y.head())
+
+
+from sklearn.model_selection import train_test_split
+
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+print("Training set shape:", X_train.shape)
+print("Testing set shape:", X_test.shape)
+
+
+
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+import numpy as np
+
+y_pred = rf_model.predict(X_test)
+
+mae = mean_absolute_error(y_test, y_pred)
+mse = mean_squared_error(y_test, y_pred)
+rmse = np.sqrt(mse)
+r2 = r2_score(y_test, y_pred)
+
+print("✅ Model Performance on Test Set:")
+print(f"Mean Absolute Error (MAE): {mae:.4f}")
+print(f"Root Mean Squared Error (RMSE): {rmse:.4f}")
+print(f"R-squared (R²): {r2:.4f}")
+
+
+Hyperparameter Tuning
+
+from sklearn.model_selection import GridSearchCV
+param_grid = {
+    'n_estimators': [100, 200, 300],
+    'max_depth': [5, 10, 15, None],
+    'min_samples_split': [2, 5, 10]
+}
+grid = GridSearchCV(rf_model, param_grid, cv=3, scoring='r2', n_jobs=-1)
+grid.fit(X_train, y_train)
+print(grid.best_params_)
